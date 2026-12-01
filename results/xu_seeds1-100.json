@@ -1,0 +1,177 @@
+{
+ "paper": "arXiv 2406.10490v2 Sec 4.1 Fig 2",
+ "theta": 0.1,
+ "alpha": 0.05,
+ "budget": 0.3,
+ "labels": 2500,
+ "n_betas": 100,
+ "beta_star": 0.5528,
+ "smallest_safe_grid_beta": 0.5556,
+ "trials": 100,
+ "seeds": [
+  1,
+  100
+ ],
+ "methods": {
+  "all": {
+   "final_beta_record": {
+    "mean": 0.5834,
+    "ci95": [
+     0.5798,
+     0.5871
+    ]
+   },
+   "final_beta_certified": {
+    "mean": 0.5935,
+    "ci95": [
+     0.5899,
+     0.5972
+    ]
+   },
+   "final_beta_eq4": {
+    "mean": 0.5935,
+    "ci95": [
+     0.5899,
+     0.5972
+    ]
+   },
+   "violation_record": {
+    "k": 2,
+    "n": 100,
+    "rate": 0.02,
+    "cp95": [
+     0.0024,
+     0.0704
+    ]
+   },
+   "violation_certified": {
+    "k": 1,
+    "n": 100,
+    "rate": 0.01,
+    "cp95": [
+     0.0003,
+     0.0545
+    ]
+   },
+   "violation_eq4": {
+    "k": 1,
+    "n": 100,
+    "rate": 0.01,
+    "cp95": [
+     0.0003,
+     0.0545
+    ]
+   },
+   "record_one_step_below_certified": 1.0,
+   "trials_with_skip_jump": 0.0,
+   "certified_rho_mean": 0.0828
+  },
+  "oblivious": {
+   "final_beta_record": {
+    "mean": 0.5838,
+    "ci95": [
+     0.5796,
+     0.5881
+    ]
+   },
+   "final_beta_certified": {
+    "mean": 0.5939,
+    "ci95": [
+     0.5897,
+     0.5982
+    ]
+   },
+   "final_beta_eq4": {
+    "mean": 0.5939,
+    "ci95": [
+     0.5897,
+     0.5982
+    ]
+   },
+   "violation_record": {
+    "k": 6,
+    "n": 100,
+    "rate": 0.06,
+    "cp95": [
+     0.0223,
+     0.126
+    ]
+   },
+   "violation_certified": {
+    "k": 5,
+    "n": 100,
+    "rate": 0.05,
+    "cp95": [
+     0.0164,
+     0.1128
+    ]
+   },
+   "violation_eq4": {
+    "k": 5,
+    "n": 100,
+    "rate": 0.05,
+    "cp95": [
+     0.0164,
+     0.1128
+    ]
+   },
+   "record_one_step_below_certified": 1.0,
+   "trials_with_skip_jump": 0.0,
+   "certified_rho_mean": 0.0827
+  },
+  "cv_only": {
+   "final_beta_record": {
+    "mean": 0.5781,
+    "ci95": [
+     0.5756,
+     0.5805
+    ]
+   },
+   "final_beta_certified": {
+    "mean": 0.5882,
+    "ci95": [
+     0.5857,
+     0.5906
+    ]
+   },
+   "final_beta_eq4": {
+    "mean": 0.5882,
+    "ci95": [
+     0.5857,
+     0.5906
+    ]
+   },
+   "violation_record": {
+    "k": 1,
+    "n": 100,
+    "rate": 0.01,
+    "cp95": [
+     0.0003,
+     0.0545
+    ]
+   },
+   "violation_certified": {
+    "k": 0,
+    "n": 100,
+    "rate": 0.0,
+    "cp95": [
+     0.0,
+     0.0362
+    ]
+   },
+   "violation_eq4": {
+    "k": 0,
+    "n": 100,
+    "rate": 0.0,
+    "cp95": [
+     0.0,
+     0.0362
+    ]
+   },
+   "record_one_step_below_certified": 1.0,
+   "trials_with_skip_jump": 0.92,
+   "certified_rho_mean": 0.0849
+  }
+ },
+ "seconds": 57.2
+}

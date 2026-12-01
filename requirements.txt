@@ -1,0 +1,4 @@
+# tested with numpy 2.2.6, scipy 1.15.3, matplotlib 3.10.9 and with numpy 2.5.3, scipy 1.18.1, matplotlib 3.11.2
+numpy>=2.0
+scipy>=1.11
+matplotlib>=3.8
