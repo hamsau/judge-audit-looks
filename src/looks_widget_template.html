@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How often you look</title>
+<style>
+:root{
+  --surface-1:#ffffff; --text-primary:#191919; --text-secondary:#666666;
+  --axis:#c2c2c2; --grid:#e7e7e7; --ring:#ffffff;
+  --cp:#257de0; --xu:#f47230; --bar:#474747; --chip:#f2f2f2; --chip-on:#191919; --chip-on-text:#ffffff;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --surface-1:#191919; --text-primary:#efefef; --text-secondary:#9c9c9c;
+    --axis:#474747; --grid:#303030; --ring:#191919;
+    --cp:#338ced; --xu:#e76624; --bar:#c2c2c2; --chip:#2a2a2a; --chip-on:#efefef; --chip-on-text:#191919;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--surface-1);color:var(--text-primary);
+  font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.wrap{padding:8px 4px}
+.controls{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;margin-bottom:8px}
+.group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.group > span.lab{color:var(--text-secondary);font-size:13px}
+button.chip{border:0;border-radius:6px;padding:4px 9px;background:var(--chip);color:var(--text-primary);
+  font:inherit;font-size:13px;cursor:pointer}
+button.chip[aria-pressed="true"]{background:var(--chip-on);color:var(--chip-on-text)}
+button.chip:focus-visible,input:focus-visible{outline:2px solid var(--cp);outline-offset:2px}
+input[type=range]{width:160px;accent-color:var(--cp)}
+.kval{font-variant-numeric:tabular-nums;min-width:7.5em;display:inline-block}
+.panels{display:grid;grid-template-columns:1.45fr 1fr;gap:18px}
+@media (max-width:680px){.panels{grid-template-columns:1fr}}
+.panel h4{margin:2px 0 2px;font-size:14px;font-weight:600}
+.panel p.sub{margin:0 0 4px;color:var(--text-secondary);font-size:12.5px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.legend{display:flex;gap:16px;font-size:12.5px;color:var(--text-primary);margin:2px 0 0}
+.legend i{display:inline-block;width:18px;height:0;border-top:2px solid;vertical-align:middle;margin-right:5px}
+.tip{position:absolute;pointer-events:none;background:var(--surface-1);color:var(--text-primary);
+  border:1px solid var(--axis);border-radius:6px;padding:6px 8px;font-size:12.5px;line-height:1.35;
+  box-shadow:0 2px 8px rgba(0,0,0,.12);display:none;white-space:nowrap;z-index:5}
+.tip b{font-weight:600}
+.swatch{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.verdict{font-size:12.5px;margin-top:4px;min-height:1.4em}
+details{margin-top:8px;font-size:12.5px}
+details table{border-collapse:collapse;margin-top:6px;font-variant-numeric:tabular-nums}
+details th,details td{padding:3px 10px;text-align:right;border-bottom:1px solid var(--grid)}
+details th:first-child,details td:first-child{text-align:left}
+text{fill:var(--text-secondary);font-size:11px}
+.note{color:var(--text-secondary);font-size:11.5px;margin-top:6px}
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <div class="controls">
+    <div class="group" role="group" aria-label="True error of the judge">
+      <span class="lab">Judge's true error</span>
+      <span id="errBtns"></span>
+    </div>
+    <div class="group">
+      <label class="lab" for="k">Looks at the bound</label>
+      <input id="k" type="range" min="0" max="9" step="1" value="5">
+      <span class="kval" id="kval"></span>
+    </div>
+    <div class="group" role="group" aria-label="Example audit">
+      <span class="lab">Example audit</span>
+      <button class="chip" id="prev" aria-label="Previous example">&#8249;</button>
+      <span id="exn" class="kval" style="min-width:3.2em;text-align:center"></span>
+      <button class="chip" id="next" aria-label="Next example">&#8250;</button>
+    </div>
+  </div>
+  <div class="panels">
+    <div class="panel">
+      <h4>A. One audit, both bounds</h4>
+      <p class="sub">95% upper bound on the judge's error as labels arrive. The audit passes the judge at the first look where the bound is at or below the 10% bar.</p>
+      <div style="position:relative"><svg id="pathSvg" role="img" aria-label="Upper bounds for one simulated audit"></svg><div class="tip" id="tipA"></div></div>
+      <div class="legend"><span><i style="border-color:var(--cp)"></i>Fixed-sample (Clopper-Pearson)</span><span><i style="border-color:var(--xu)"></i>Betting (Xu et al., certified)</span></div>
+      <div class="verdict" id="verdict"></div>
+    </div>
+    <div class="panel">
+      <h4 id="rateTitle">B. Wrong passes</h4>
+      <p class="sub" id="rateSub"></p>
+      <div style="position:relative"><svg id="rateSvg" role="img" aria-label="Pass rate against number of looks"></svg><div class="tip" id="tipB"></div></div>
+      <div class="legend"><span><i style="border-color:var(--cp)"></i>Fixed-sample</span><span><i style="border-color:var(--xu)"></i>Betting</span></div>
+    </div>
+  </div>
+  <details><summary>Table view</summary><div id="tbl"></div></details>
+  <div class="note">Simulated: 5,000 audits per error rate, the same label sequences for every method and schedule, at most 1,000 labels, looks equally spaced. Example audits are the first 40 of those sequences; panel A draws bounds every 10 labels, stop points are exact.</div>
+</div>
+<script>
+const D = __DATA__;
+const ERR = Object.keys(D.errors);            // "0.06" ...
+const LOOKS = D.looks;                         // [1,2,...,1000]
+let st = {e: "0.10", ki: LOOKS.indexOf(20), ex: 1};
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+function el(tag, attrs, parent){const n=document.createElementNS(NS,tag);for(const k in attrs)n.setAttribute(k,attrs[k]);if(parent)parent.appendChild(n);return n;}
+const pct = x => (100*x).toFixed(1)+"%";
+const lookLabel = K => K===1 ? "1 (at the end)" : K===1000 ? "1,000 (every label)" : K+" (every "+(1000/K)+")";
+
+// error buttons
+ERR.forEach(e=>{
+  const b=document.createElement("button"); b.className="chip"; b.dataset.e=e;
+  b.textContent = Math.round(parseFloat(e)*100)+"%"+(e==="0.10"?" (at the bar)":"");
+  b.onclick=()=>{st.e=e; render();}; $("errBtns").appendChild(b);
+});
+$("k").oninput = ev => {st.ki=+ev.target.value; render();};
+$("prev").onclick=()=>{st.ex=(st.ex+39)%40; render();};
+$("next").onclick=()=>{st.ex=(st.ex+1)%40; render();};
+
+function renderPath(){
+  const svg=$("pathSvg"); svg.innerHTML="";
+  const W=520,H=270,m={l:40,r:12,t:8,b:30}; svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const E=D.errors[st.e].examples, K=LOOKS[st.ki], step=D.path_step;
+  const ymax=0.30, x=v=>m.l+(W-m.l-m.r)*v/1000, y=v=>m.t+(H-m.t-m.b)*(1-Math.min(v,ymax)/ymax);
+  [0,0.05,0.10,0.15,0.20,0.25,0.30].forEach(t=>{
+    el("line",{x1:m.l,x2:W-m.r,y1:y(t),y2:y(t),stroke:css("--grid"),"stroke-width":1},svg);
+    const tx=el("text",{x:m.l-6,y:y(t)+3.5,"text-anchor":"end"},svg); tx.textContent=Math.round(t*100)+"%";
+  });
+  [0,250,500,750,1000].forEach(t=>{const tx=el("text",{x:x(t),y:H-m.b+16,"text-anchor":"middle"},svg);tx.textContent=t.toLocaleString();});
+  const xl=el("text",{x:(m.l+W-m.r)/2,y:H-2,"text-anchor":"middle"},svg); xl.textContent="Human labels collected";
+  el("line",{x1:m.l,x2:W-m.r,y1:H-m.b,y2:H-m.b,stroke:css("--axis")},svg);
+  // look ticks
+  if(K<=100){for(let i=1;i<=K;i++){const lx=x(i*1000/K);el("line",{x1:lx,x2:lx,y1:H-m.b,y2:H-m.b+5,stroke:css("--text-secondary"),"stroke-width":1.5},svg);}}
+  // bar
+  el("line",{x1:m.l,x2:W-m.r,y1:y(D.theta),y2:y(D.theta),stroke:css("--bar"),"stroke-width":1.5,"stroke-dasharray":"5 4"},svg);
+  const bl=el("text",{x:m.l+6,y:y(D.theta)+14,"text-anchor":"start"},svg); bl.textContent="10% bar"; bl.style.fill=css("--text-primary");
+  const series=[["cp",E.cp[st.ex],css("--cp")],["xu",E.xu[st.ex],css("--xu")]];
+  series.forEach(([nm,arr,col])=>{
+    let d=""; arr.forEach((v,i)=>{d+=(i?"L":"M")+x((i+1)*step).toFixed(1)+","+y(v).toFixed(1);});
+    el("path",{d,fill:"none",stroke:col,"stroke-width":2,"stroke-linejoin":"round"},svg);
+  });
+  // stop markers
+  const stops={cp:E.stops.cp[String(K)][st.ex], xu:E.stops.xu[String(K)][st.ex]};
+  series.forEach(([nm,arr,col])=>{
+    const s=stops[nm]; if(s==null) return;
+    const idx=Math.max(0,Math.round(s/step)-1); const v=Math.min(arr[idx],D.theta);
+    el("line",{x1:x(s),x2:x(s),y1:y(ymax),y2:H-m.b,stroke:col,"stroke-width":1,"stroke-dasharray":"2 3"},svg);
+    el("circle",{cx:x(s),cy:y(v),r:5,fill:col,stroke:css("--ring"),"stroke-width":2},svg);
+  });
+  const name=n=>n==="cp"?"Fixed-sample":"Betting";
+  const ev=parseFloat(st.e), bad=ev>=D.theta-1e-9;
+  const say=n=>stops[n]==null?`${name(n)}: no pass within 1,000 labels.`:
+    `${name(n)}: passes the judge at ${stops[n].toLocaleString()} labels${bad?" (a wrong pass)":""}.`;
+  $("verdict").textContent=say("cp")+"  "+say("xu");
+  // hover
+  const tip=$("tipA"); const hit=el("rect",{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:"transparent"},svg);
+  const cross=el("line",{y1:m.t,y2:H-m.b,stroke:css("--axis"),"stroke-width":1,visibility:"hidden"},svg);
+  hit.addEventListener("mousemove",evt=>{
+    const r=svg.getBoundingClientRect(); const px=(evt.clientX-r.left)*W/r.width;
+    let i=Math.round(((px-m.l)/(W-m.l-m.r)*1000)/step)-1; i=Math.max(0,Math.min(99,i));
+    const lx=x((i+1)*step); cross.setAttribute("x1",lx); cross.setAttribute("x2",lx); cross.setAttribute("visibility","visible");
+    tip.innerHTML=`<b>${((i+1)*step).toLocaleString()} labels</b><br><span class="swatch" style="background:${css("--cp")}"></span>Fixed-sample ${pct(E.cp[st.ex][i])}<br><span class="swatch" style="background:${css("--xu")}"></span>Betting ${pct(E.xu[st.ex][i])}`;
+    tip.style.display="block"; const tx=(evt.clientX-r.left)+14; tip.style.left=Math.min(tx,r.width-150)+"px"; tip.style.top=(evt.clientY-r.top-10)+"px";
+  });
+  hit.addEventListener("mouseleave",()=>{tip.style.display="none";cross.setAttribute("visibility","hidden");});
+}
+
+function renderRates(){
+  const svg=$("rateSvg"); svg.innerHTML="";
+  const W=360,H=270,m={l:40,r:14,t:8,b:30}; svg.setAttribute("viewBox",`0 0 ${W} ${H}`);
+  const R=D.errors[st.e].rates, ev=parseFloat(st.e), bad=ev>=D.theta-1e-9;
+  $("rateTitle").textContent = bad ? "B. Wrong passes, over 5,000 audits" : "B. Correct passes, over 5,000 audits";
+  $("rateSub").textContent = bad ? "The judge fails the bar, so every pass is wrong. A 95% bound promises at most 5%."
+                                 : "The judge meets the bar, so a pass within 1,000 labels is the right call.";
+  const vals=LOOKS.flatMap(K=>[R[K].cp.pass_rate,R[K].xu.pass_rate]);
+  const ymax = bad ? Math.max(0.10, Math.ceil(Math.max(...vals)*20)/20) : 1.0;
+  const lx=K=>m.l+(W-m.l-m.r)*Math.log10(K)/3, y=v=>m.t+(H-m.t-m.b)*(1-v/ymax);
+  const ticks = bad ? [...Array(Math.round(ymax/0.05)+1).keys()].map(i=>i*0.05) : [0,0.25,0.5,0.75,1];
+  ticks.forEach(t=>{el("line",{x1:m.l,x2:W-m.r,y1:y(t),y2:y(t),stroke:css("--grid")},svg);
+    const tx=el("text",{x:m.l-6,y:y(t)+3.5,"text-anchor":"end"},svg);tx.textContent=Math.round(t*100)+"%";});
+  [1,10,100,1000].forEach(t=>{const tx=el("text",{x:lx(t),y:H-m.b+16,"text-anchor":"middle"},svg);tx.textContent=t.toLocaleString();});
+  const xl=el("text",{x:(m.l+W-m.r)/2,y:H-2,"text-anchor":"middle"},svg); xl.textContent="Number of looks (log scale)";
+  el("line",{x1:m.l,x2:W-m.r,y1:H-m.b,y2:H-m.b,stroke:css("--axis")},svg);
+  if(bad){el("line",{x1:m.l,x2:W-m.r,y1:y(0.05),y2:y(0.05),stroke:css("--bar"),"stroke-width":1.5,"stroke-dasharray":"5 4"},svg);
+    const t=el("text",{x:W-m.r,y:y(0.05)-5,"text-anchor":"end"},svg);t.textContent="promised maximum, 5%";t.style.fill=css("--text-primary");}
+  const K0=LOOKS[st.ki];
+  el("line",{x1:lx(K0),x2:lx(K0),y1:m.t,y2:H-m.b,stroke:css("--axis"),"stroke-width":1},svg);
+  [["cp",css("--cp")],["xu",css("--xu")]].forEach(([nm,col])=>{
+    let d=""; LOOKS.forEach((K,i)=>{d+=(i?"L":"M")+lx(K).toFixed(1)+","+y(R[K][nm].pass_rate).toFixed(1);});
+    el("path",{d,fill:"none",stroke:col,"stroke-width":2},svg);
+    LOOKS.forEach(K=>{el("circle",{cx:lx(K),cy:y(R[K][nm].pass_rate),r:K===K0?5:3,fill:col,stroke:css("--ring"),"stroke-width":2},svg);});
+    const tx=el("text",{x:lx(K0)+(K0>=100?-8:8),y:y(R[K0][nm].pass_rate)+(nm==="cp"?-8:14),"text-anchor":K0>=100?"end":"start"},svg);
+    tx.textContent=pct(R[K0][nm].pass_rate); tx.style.fill=css("--text-primary"); tx.style.fontWeight="600";
+  });
+  const tip=$("tipB"); const hit=el("rect",{x:m.l,y:m.t,width:W-m.l-m.r,height:H-m.t-m.b,fill:"transparent"},svg);
+  hit.addEventListener("mousemove",evt=>{
+    const r=svg.getBoundingClientRect(); const px=(evt.clientX-r.left)*W/r.width;
+    let best=0; LOOKS.forEach((K,i)=>{if(Math.abs(lx(K)-px)<Math.abs(lx(LOOKS[best])-px))best=i;}); const K=LOOKS[best];
+    tip.innerHTML=`<b>${lookLabel(K)} looks</b><br><span class="swatch" style="background:${css("--cp")}"></span>Fixed-sample: passes ${pct(R[K].cp.pass_rate)}, mean ${Math.round(R[K].cp.mean_labels)} labels<br><span class="swatch" style="background:${css("--xu")}"></span>Betting: passes ${pct(R[K].xu.pass_rate)}, mean ${Math.round(R[K].xu.mean_labels)} labels`;
+    tip.style.display="block"; tip.style.left=Math.max(0,Math.min((evt.clientX-r.left)+14,r.width-250))+"px"; tip.style.top=(evt.clientY-r.top-10)+"px";
+  });
+  hit.addEventListener("mouseleave",()=>{tip.style.display="none";});
+  hit.addEventListener("click",evt=>{const r=svg.getBoundingClientRect(); const px=(evt.clientX-r.left)*W/r.width;
+    let best=0; LOOKS.forEach((K,i)=>{if(Math.abs(lx(K)-px)<Math.abs(lx(LOOKS[best])-px))best=i;}); st.ki=best; render();});
+}
+
+function renderTable(){
+  const R=D.errors[st.e].rates;
+  let h=`<table><thead><tr><th>Looks</th><th>Fixed-sample passes</th><th>Fixed-sample mean labels</th><th>Betting passes</th><th>Betting mean labels</th></tr></thead><tbody>`;
+  LOOKS.forEach(K=>{h+=`<tr><td>${lookLabel(K)}</td><td>${pct(R[K].cp.pass_rate)}</td><td>${Math.round(R[K].cp.mean_labels)}</td><td>${pct(R[K].xu.pass_rate)}</td><td>${Math.round(R[K].xu.mean_labels)}</td></tr>`;});
+  $("tbl").innerHTML=h+`</tbody></table><div class="note">True judge error ${Math.round(parseFloat(st.e)*100)}%. Mean labels count audits that never pass as 1,000.</div>`;
+}
+
+function render(){
+  document.querySelectorAll("#errBtns button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.e===st.e));
+  $("k").value=st.ki; $("kval").textContent=lookLabel(LOOKS[st.ki]); $("exn").textContent=(st.ex+1)+" / 40";
+  renderPath(); renderRates(); renderTable();
+}
+render();
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",render);
+</script>
+</body>
+</html>
